@@ -16,6 +16,7 @@ The utilities used to install the environment.
 import os
 import sys
 import platform
+import subprocess
 import importlib.util
 import gurobipy as gp
 from packaging import version
@@ -147,12 +148,43 @@ class EnvInstallHelper(object):
         self.pytorch_version = pytorch_version
         self.use_cuda = use_cuda
         self.cuda_version = cuda_version
+
+    def _get_installed_version(self, pkg_name: str):
+        try:
+            output = subprocess.check_output(
+                [
+                    sys.executable,
+                    "-c",
+                    f"import {pkg_name}; print({pkg_name}.__version__)",
+                ],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+            return version.parse(output)
+        except Exception:
+            return None
+
+    def get_pandas_requirement(self) -> str:
+        # PyTorch < 2.4 is installed together with numpy<2.
+        # pandas 3.1+ requires numpy>=2.0.2, while pandas 3.0.x still supports numpy 1.26.
+        torch_version = version.parse(self.pytorch_version)
+        numpy_version = self._get_installed_version("numpy")
+        if (
+            torch_version < version.parse("2.4.0")
+            or numpy_version is None
+            or numpy_version < version.parse("2.0.2")
+        ):
+            return "pandas>=2.0.0,<3.1"
+        return "pandas>=2.0.0"
     
     def install(self):
         # numpy & torch
         if version.parse(self.pytorch_version) < version.parse("2.4.0"):
             os.system(f"pip install 'numpy<2'")
         os.system(f"pip install torch=={self.pytorch_version}")
+
+        # pandas: match the installed torch / numpy versions
+        os.system(f"pip install '{self.get_pandas_requirement()}'")
             
         # scipy
         os.system(f"pip install 'scipy>=1.10.1'")
