@@ -265,5 +265,5 @@ if env_checker.check_learning(backend="mindspore"):
     )
 
 
-__version__ = "0.5.7"
+__version__ = "0.5.8"
 __author__ = "SJTU-ReThinkLab"
