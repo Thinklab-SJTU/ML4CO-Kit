@@ -96,11 +96,21 @@ class TSPTask(RoutingTaskBase):
         if self.ref_sol.ndim != 1:
             raise ValueError("Reference solution should be a 1D array.")
 
+    def _scale_points(self, scale: float) -> np.ndarray:
+        """Scale solver inputs. GEO and GEOM require unscaled coordinates."""
+        if self.distance_type in (DISTANCE_TYPE.GEO, DISTANCE_TYPE.GEOM):
+            if scale != 1:
+                raise ValueError(f"GEO and GEOM require scale=1, got {scale}.")
+            return self.points
+        return (self.points * scale).round().astype(np.int32)
+
     def _get_dists(self) -> np.ndarray:
         """Get distance matrix."""
         if self.dists is None:
             dists = self.dist_eval.cal_dist_matrix(self.points)
-            self.dists = dists.astype(self.precision)
+            # GEOM edges in meters can exceed the exact integer range of float32.
+            dtype = np.float64 if self.distance_type == DISTANCE_TYPE.GEOM else self.precision
+            self.dists = dists.astype(dtype, copy=False)
         return self.dists
     
     def from_data(
@@ -150,6 +160,7 @@ class TSPTask(RoutingTaskBase):
             tsplib_data = tsplib95.load(tsp_file_path)
             name = tsplib_data.name
             self.distance_type = DISTANCE_TYPE(tsplib_data.edge_weight_type)
+            self.dist_eval.distance_type = self.distance_type
             points = np.array(list(tsplib_data.node_coords.values()))
                
         # Read solution from tour file if provided
@@ -228,13 +239,16 @@ class TSPTask(RoutingTaskBase):
         if check_constr and not self.check_constraints(sol):
             raise ValueError("Invalid solution!")
         
-        # Evaluate
+        # Geographic tour totals can exceed the exact integer range of float32.
+        dtype = self.precision
+        if self.distance_type in (DISTANCE_TYPE.GEO, DISTANCE_TYPE.GEOM):
+            dtype = np.float64
         total_distance = 0
         for i in range(len(sol) - 1):
             cost = self.dist_eval.cal_distance(
                 self.points[sol[i]], self.points[sol[i + 1]]
             )
-            total_distance += np.array(cost).astype(self.precision)
+            total_distance += np.array(cost, dtype=dtype)
         return total_distance
 
     def render(

@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-import math
 
 
 def parse_degrees(coord):
@@ -36,7 +35,8 @@ class RadianGeo:
 
     @staticmethod
     def parse_component(component):
-        return math.radians(parse_degrees(component))
+        # TSPLIB GEO uses this fixed approximation of pi.
+        return 3.141592 * parse_degrees(float(component)) / 180.0
 
 
 def _int_sum(n, memo={}):

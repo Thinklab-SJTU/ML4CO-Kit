@@ -17,7 +17,6 @@ import os
 import pathlib
 import tempfile
 import subprocess
-import numpy as np
 from ml4co_kit.task.routing.tsp.tsp import TSPTask
 
 
@@ -31,7 +30,7 @@ def tsp_lkh(
     lkh_special: bool = False,
 ):
     # Preparation 
-    points = (task_data.points * lkh_scale).round().astype(np.int32)
+    points = task_data._scale_points(lkh_scale)
     tsp_file = tempfile.NamedTemporaryFile(mode="w", delete=False)
     par_file = tempfile.NamedTemporaryFile(mode="w", delete=False)
     tour_file = tempfile.NamedTemporaryFile(mode="w", delete=False)

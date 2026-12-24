@@ -86,7 +86,7 @@ class TSPSolver(object):
         max_abs = max(np.max(np.abs(xs_arr)), np.max(np.abs(ys_arr)))
 
         # Check if the coordinates are in [-1, 1]
-        if max_abs <= 1.0:
+        if norm not in ("GEO", "GEOM") and max_abs <= 1.0:
             warnings.warn(
                 "All coordinates are in [-1, 1]. Concorde rounds "
                 "distances to the nearest integer, so distances "
@@ -107,10 +107,10 @@ class TSPSolver(object):
 
         # Check if the coordinates are geographic
         if norm in ("GEO", "GEOM"):
-            if np.any(np.abs(xs_arr) > 180) or np.any(np.abs(ys_arr) > 180):
+            if np.any(np.abs(xs_arr) > 90) or np.any(np.abs(ys_arr) > 180):
                 warnings.warn(
                     f"norm={norm!r} expects geographic coordinates "
-                    "(latitude/longitude) but values exceed 180. "
+                    "within ±90° latitude and ±180° longitude. "
                     "Consider using 'EUC_2D' for Euclidean distances.",
                     UserWarning,
                     stacklevel=2,

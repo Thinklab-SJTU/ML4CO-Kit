@@ -21,8 +21,7 @@ from ml4co_kit.solver.routing.lib.concorde.pyconcorde import TSPConSolver
 
 def tsp_concorde(task_data: TSPTask, concorde_scale: int=1e6):    
     # Get the data
-    points = task_data.points * concorde_scale
-    points = points.round().astype(np.int32)
+    points = task_data._scale_points(concorde_scale)
     name = task_data.name
     norm = task_data.distance_type.value
     

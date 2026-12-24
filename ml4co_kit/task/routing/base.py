@@ -21,6 +21,7 @@ import math
 import numpy as np
 from enum import Enum
 from typing import Union
+from ml4co_kit.extension.tsplib95 import distances
 from ml4co_kit.task.base import TaskBase, TASK_TYPE
 
 
@@ -40,7 +41,8 @@ class DISTANCE_TYPE(str, Enum):
     MAN_3D = "MAN_3D" # Manhattan Distance in 3D
     
     # Geographical Distance
-    GEO = "GEO"       # Geographical Distance
+    GEO = "GEO"       # Latitude/longitude in DDD.MM, integer kilometers
+    GEOM = "GEOM"     # Latitude/longitude in decimal degrees, integer meters
     
     # Att Distance
     ATT = "ATT"       # Att Distance
@@ -60,7 +62,7 @@ class DistanceEvaluator(object):
         self,
         distance_type: DISTANCE_TYPE,
         round_type: ROUND_TYPE,
-        geo_radius: float = 6371.393
+        geo_radius: float = 6378.388
     ):
         # Initialize Attributes
         self.distance_type = distance_type
@@ -99,27 +101,14 @@ class DistanceEvaluator(object):
             distance += 1
         return distance
     
-    def geographical(self, start: np.ndarray, end: np.ndarray):
-        """Return the Geographical distance between start and end points."""
-        # Parse Degrees and Minutes
-        def parse_geo(coord):
-            deg = int(coord)
-            min = coord - deg
-            return deg + min * 5.0 / 3.0
-        
-        # Convert latitude and longitude to radians
-        lat1 = math.radians(parse_geo(start[0]))
-        lng1 = math.radians(parse_geo(start[1]))
-        lat2 = math.radians(parse_geo(end[0]))
-        lng2 = math.radians(parse_geo(end[1]))
-        
-        # Compute the spherical distance
-        q1 = math.cos(lng1 - lng2)
-        q2 = math.cos(lat1 - lat2)
-        q3 = math.cos(lat1 + lat2)
-        distance = self.geo_radius * math.acos(0.5 * ((1 + q1) * q2 - (1 - q1) * q3)) + 1
-        return distance
-    
+    def geographical(self, start: np.ndarray, end: np.ndarray) -> int:
+        """Return TSPLIB GEO kilometers for latitude/longitude in DDD.MM."""
+        return distances.geographical(start, end, radius=self.geo_radius)
+
+    def geographical_meters(self, start: np.ndarray, end: np.ndarray) -> int:
+        """Return GEOM meters for latitude/longitude in decimal degrees."""
+        return distances.geographical_meters(start, end, radius=self.geo_radius)
+
     def round_result(self, distance: float) -> int:
         """Return the rounded distance based on the specified rounding type."""
         if self.round_type == ROUND_TYPE.NO:
@@ -154,6 +143,8 @@ class DistanceEvaluator(object):
             distance = self.manhattan(start=start, end=end)
         elif self.distance_type == DISTANCE_TYPE.GEO:
             distance = self.geographical(start=start, end=end)
+        elif self.distance_type == DISTANCE_TYPE.GEOM:
+            distance = self.geographical_meters(start=start, end=end)
         elif self.distance_type == DISTANCE_TYPE.ATT:
             distance = self.att(start=start, end=end)
         else:
@@ -174,7 +165,7 @@ class DistanceEvaluator(object):
         elif self.distance_type in [DISTANCE_TYPE.MAN_2D, DISTANCE_TYPE.MAN_3D]:
             diff = np.expand_dims(coords, 0) - np.expand_dims(coords, 1)
             dists = np.sum(np.abs(diff), axis=-1)
-        elif self.distance_type in [DISTANCE_TYPE.GEO, DISTANCE_TYPE.ATT]:
+        elif self.distance_type in [DISTANCE_TYPE.GEO, DISTANCE_TYPE.GEOM, DISTANCE_TYPE.ATT]:
             dists = np.zeros((coords.shape[0], coords.shape[0]))
             for i in range(coords.shape[0]):
                 for j in range(i + 1, coords.shape[0]):

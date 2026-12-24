@@ -11,6 +11,7 @@ __all__ = [
     'manhattan',
     'maximum',
     'geographical',
+    'geographical_meters',
     'pseudo_euclidean',
     'xray',
 ]
@@ -95,9 +96,27 @@ def geographical(start, end, round=utils.nint, radius=6378.388):
     q1 = math.cos(start.lng - end.lng)
     q2 = math.cos(start.lat - end.lat)
     q3 = math.cos(start.lat + end.lat)
-    distance = radius * math.acos(0.5 * ((1 + q1) * q2 - (1 - q1) * q3)) + 1
+    cosine = 0.5 * ((1 + q1) * q2 - (1 - q1) * q3)
+    return int(radius * math.acos(max(-1.0, min(1.0, cosine))) + 1.0)
 
-    return int(distance)
+
+def geographical_meters(start, end, radius=6378.388):
+    """Return Concorde GEOM integer meters for (latitude, longitude) in decimal degrees.
+
+    The Earth radius is specified in kilometers, as for GEO.
+    """
+    lat1, lng1 = (math.pi * float(x) / 180.0 for x in start)
+    lat2, lng2 = (math.pi * float(x) / 180.0 for x in end)
+
+    # Concorde's atan2 formulation remains accurate for short distances.
+    delta = lng1 - lng2
+    s = math.sin(delta / 2.0)
+    c = math.cos(delta / 2.0)
+    x = math.cos(lat2) * math.sin(delta)
+    y = math.sin(lat1 + lat2) * s * s - math.sin(lat1 - lat2) * c * c
+    z = math.cos(lat1 - lat2) * c * c - math.cos(lat1 + lat2) * s * s
+    angle = math.atan2(math.sqrt(x * x + y * y), z)
+    return int(radius * 1000.0 * angle + 1.0)
 
 
 def pseudo_euclidean(start, end, round=utils.nint):
@@ -160,6 +179,7 @@ TYPES = {
     'MAN_3D': manhattan,
     'CEIL_2D': functools.partial(euclidean, round=math.ceil),
     'GEO': geographical,
+    'GEOM': geographical_meters,
     'ATT': pseudo_euclidean,
     'XRAY1': xray,
     'XRAY2': functools.partial(xray, sx=1.25, sy=1.5, sz=1.15),
