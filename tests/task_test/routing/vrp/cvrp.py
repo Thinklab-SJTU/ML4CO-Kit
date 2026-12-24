@@ -19,7 +19,7 @@ from ml4co_kit import CVRPTask, env_checker
 from tests.task_test.base import TaskTesterBase
 
 
-if env_checker.check_cp39_or_later():
+if env_checker.check_cp310_or_later():
     pickle_files_list = [
         pathlib.Path("test_dataset/routing/vrp/cvrp/task/cvrp50_uniform_task.pkl"),
         pathlib.Path("test_dataset/routing/vrp/cvrp/task/cvrp500_uniform_task.pkl"),

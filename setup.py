@@ -120,12 +120,11 @@ setup(
     extras_require=EXTRAS,
     include_package_data=True,
     license="Mulan PSL v2",
-    python_requires=">=3.9",
+    python_requires=">=3.10",
     classifiers=[
         "License :: OSI Approved :: Mulan Permissive Software License v2 (MulanPSL-2.0)",
         "Programming Language :: Python",
         "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.9",
         "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",

@@ -54,7 +54,7 @@ $ pip install -U https://github.com/Thinklab-SJTU/ML4CO-Kit/archive/master.zip #
 The following packages are required and shall be automatically installed by ``pip``:
 
 ```
-Python>=3.9
+Python>=3.10
 numpy>=1.24.3
 networkx>=2.8.8
 tqdm>=4.66.3
@@ -148,6 +148,8 @@ After the environment is installed, run the following command to confirm that th
 ⚠️ **2026-03-13:** For Python versions 3.9 to 3.11 on macOS, it is necessary to downgrade setuptools (recommended versions: 75.0.0 ~ 80.9.0).
 
 ⚠️ **2026-05-28:** Starting from version ``0.5.3``, we will no longer support Python 3.8. Please upgrade your Python version to at least 3.9.
+
+⚠️ **2026-12-24:** Starting from version ``0.5.8``, we will no longer support Python 3.9. Please upgrade your Python version to at least 3.10.
 
 
 ## 📝 **ML4CO-Kit Development status**
