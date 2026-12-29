@@ -48,10 +48,11 @@ class MaxRetPOGenerator(PortfolioGeneratorBase):
         self.max_var_ratio = max_var_ratio
 
     def _create_instance(self, returns: np.ndarray, cov: np.ndarray) -> MaxRetPOTask:
-        if self.max_var is None:
-            self.max_var = np.max(np.diag(cov)) * self.max_var_ratio
+        max_var = self.max_var
+        if max_var is None:
+            max_var = np.max(np.diag(cov)) * self.max_var_ratio
         task_data = MaxRetPOTask(precision=self.precision)
         task_data.from_data(
-            returns=returns, cov=cov, max_var=self.max_var 
+            returns=returns, cov=cov, max_var=max_var
         )
         return task_data

@@ -15,6 +15,7 @@ Test Generator Module.
 
 import os
 import sys
+import numpy as np
 root_folder = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, root_folder)
 
@@ -48,6 +49,7 @@ from tests.generator_test import (
 
 
 # Portfolio Problems
+from ml4co_kit import MinVarPOGenerator, MaxRetPOGenerator
 from tests.generator_test import (
     MinVarPOGenTester, 
     MaxRetPOGenTester, 
@@ -105,6 +107,25 @@ def test_generator():
     SATAGenTester().test()
     
 
+# Test that portfolio thresholds are computed for each instance
+def test_portfolio_threshold_per_instance():
+    np.random.seed(0)
+    generator = MinVarPOGenerator()
+    for _ in range(3):
+        task = generator.generate()
+        expected = np.mean(task.returns) * generator.required_returns_ratio
+        assert np.isclose(task.required_returns, expected, rtol=1e-4)
+    assert MinVarPOGenerator(required_returns=0.01).generate().required_returns == 0.01
+
+    generator = MaxRetPOGenerator()
+    for _ in range(3):
+        task = generator.generate()
+        expected = np.max(np.diag(task.cov)) * generator.max_var_ratio
+        assert np.isclose(task.max_var, expected, rtol=1e-4)
+    assert MaxRetPOGenerator(max_var=0.01).generate().max_var == 0.01
+
+
 # Main
 if __name__ == "__main__":
     test_generator()
+    test_portfolio_threshold_per_instance()
